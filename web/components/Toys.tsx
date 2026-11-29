@@ -1,14 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from "react";
-import BigPup, { type RigApi } from "./BigPup";
-import { initBrain, MOODS, step, T, type Mood, type Toy } from "@/lib/pupBrain";
-import { createSounds, type Sounds } from "@/lib/pupSounds";
-import { INSTALL } from "@/lib/base";
-import { watchFlings } from "@/lib/flings";
+import { useRef, type ReactNode } from "react";
+import type { Toy } from "@/lib/pupBrain";
+import type { Action } from "@/lib/sandbox";
+import { usePeek } from "./PeekProvider";
 
-const WOBBLE_DOT = "M12,3 C18,2 22,7 21,12 C21,18 16,22 11,21 C5,21 2,16 3,11 C3,6 7,3 12,3 Z";
-const DOT_FILL: Record<Mood, string> = { idle: "none", working: "none", needs: "var(--amber)", done: "var(--green)", failed: "var(--red)" };
+// Doodled toys you throw at the pup. Each one sends the notch a real request through the sandbox reducer.
+
+const ACTION: Record<Toy, Action> = { bone: { type: "permission" }, ball: { type: "question" }, scroll: { type: "plan" } };
 
 function Sticker({ d, children, edge = 14, line = 7 }: { d: string; children?: ReactNode; edge?: number; line?: number }) {
   return (
@@ -20,14 +19,14 @@ function Sticker({ d, children, edge = 14, line = 7 }: { d: string; children?: R
   );
 }
 
-const TOYS: Record<Toy, { label: string; art: ReactNode; vb: string }> = {
+export const TOYS: Record<Toy, { label: string; art: ReactNode; vb: string }> = {
   bone: {
-    label: "Throw the bone",
+    label: "Throw the bone: a permission request",
     vb: "-8 -6 136 72",
     art: <Sticker d="M26,19 C16,5 -1,15 7,29 C-1,42 15,53 26,41 C44,45 78,46 95,42 C106,54 123,42 115,30 C123,17 106,6 95,19 C78,14 44,14 26,19 Z" />,
   },
   ball: {
-    label: "Throw the ball",
+    label: "Throw the ball: a question",
     vb: "-6 -6 92 92",
     art: (
       <>
@@ -38,7 +37,7 @@ const TOYS: Record<Toy, { label: string; art: ReactNode; vb: string }> = {
     ),
   },
   scroll: {
-    label: "Throw the scroll",
+    label: "Throw the scroll: a plan",
     vb: "-8 -6 128 92",
     art: (
       <>
@@ -51,7 +50,9 @@ const TOYS: Record<Toy, { label: string; art: ReactNode; vb: string }> = {
   },
 };
 
-function ToyDoodle({ kind, onCatch, rig, reduced }: { kind: Toy; onCatch: (t: Toy) => void; rig: React.RefObject<RigApi | null>; reduced: boolean }) {
+function ToyDoodle({ kind, onCatch }: { kind: Toy; onCatch: (t: Toy) => void }) {
+  const { rig, brain } = usePeek();
+  const reduced = brain.reduced;
   const outer = useRef<HTMLButtonElement>(null);
   const inner = useRef<HTMLSpanElement>(null);
   const drag = useRef<{ sx: number; sy: number; x: number; y: number; samples: { x: number; y: number; t: number }[] } | null>(null);
@@ -78,6 +79,7 @@ function ToyDoodle({ kind, onCatch, rig, reduced }: { kind: Toy; onCatch: (t: To
     const back = () => {
       el.style.transform = "";
       yEl.style.transform = "";
+      yEl.style.opacity = "";
       el.animate({ opacity: [0, 1], transform: ["scale(0.9)", "scale(1)"] }, { duration: 220, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
       el.style.opacity = "";
       busy.current = false;
@@ -116,7 +118,7 @@ function ToyDoodle({ kind, onCatch, rig, reduced }: { kind: Toy; onCatch: (t: To
     <button
       ref={outer}
       type="button"
-      className={`bp-toy bp-toy-${kind}`}
+      className={`toy toy-${kind}`}
       aria-label={toy.label}
       onPointerDown={(e) => {
         if (busy.current) return;
@@ -159,7 +161,7 @@ function ToyDoodle({ kind, onCatch, rig, reduced }: { kind: Toy; onCatch: (t: To
         if (e.detail === 0 && !busy.current) toss(0, 0); // keyboard
       }}
     >
-      <span ref={inner} className="bp-toy-in">
+      <span ref={inner} className="toy-in">
         <svg viewBox={toy.vb} aria-hidden="true">
           {toy.art}
         </svg>
@@ -168,7 +170,22 @@ function ToyDoodle({ kind, onCatch, rig, reduced }: { kind: Toy; onCatch: (t: To
   );
 }
 
-function Speaker({ on }: { on: boolean }) {
+export default function Toys() {
+  const { send, think } = usePeek();
+  const onCatch = (t: Toy) => {
+    send(ACTION[t]);
+    think({ type: "input", now: performance.now() });
+  };
+  return (
+    <div className="toy-row">
+      {(["bone", "ball", "scroll"] as const).map((t) => (
+        <ToyDoodle key={t} kind={t} onCatch={onCatch} />
+      ))}
+    </div>
+  );
+}
+
+export function Speaker({ on }: { on: boolean }) {
   return (
     <svg viewBox="0 0 40 32" aria-hidden="true">
       <path d="M5,12 C9,12 11,12 14,11 L23,4 C24,12 24,20 23,28 L14,21 C11,20 8,20 5,20 C4,17 4,15 5,12 Z" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" />
@@ -181,142 +198,3 @@ function Speaker({ on }: { on: boolean }) {
   );
 }
 
-export default function PupScene() {
-  const [brain, send] = useReducer(step, undefined, () => initBrain(0));
-  const rig = useRef<RigApi | null>(null);
-  const [soundOn, setSoundOn] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const sounds = useRef<Sounds | null>(null);
-  const prev = useRef(brain);
-  const lastPetSound = useRef(0);
-
-  // Clock, input, scroll and reduced motion feed the brain.
-  useEffect(() => {
-    const id = setInterval(() => send({ type: "tick", now: performance.now() }), 200);
-    const input = () => send({ type: "input", now: performance.now() });
-    const stopFlings = watchFlings((velocity) => send({ type: "scroll", now: performance.now(), velocity }), T.fastScroll, input);
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onMq = () => send({ type: "reduced", value: mq.matches });
-    onMq();
-    mq.addEventListener("change", onMq);
-    window.addEventListener("pointermove", input, { passive: true });
-    window.addEventListener("pointerdown", input, { passive: true });
-    window.addEventListener("keydown", input);
-    return () => {
-      clearInterval(id);
-      mq.removeEventListener("change", onMq);
-      window.removeEventListener("pointermove", input);
-      window.removeEventListener("pointerdown", input);
-      window.removeEventListener("keydown", input);
-      stopFlings();
-    };
-  }, []);
-
-  // Sounds follow the brain, only when switched on.
-  useEffect(() => {
-    const p = prev.current;
-    prev.current = brain;
-    const s = sounds.current;
-    if (!soundOn || !s) return;
-    if (brain.mood !== p.mood) {
-      if (brain.mood === "needs") s.alert("needs");
-      else if (brain.mood === "done") s.alert("done");
-      else if (brain.mood === "failed") s.alert("fail");
-    }
-    if (brain.boopedAt !== p.boopedAt) s.boop();
-    const now = performance.now();
-    if (brain.strokes > p.strokes && now - lastPetSound.current > 450) {
-      lastPetSound.current = now;
-      s.pet();
-    }
-  }, [brain, soundOn]);
-
-  const napping = brain.behaviour === "napping";
-  useEffect(() => {
-    if (!soundOn || !napping) return;
-    sounds.current?.snore();
-    const id = setInterval(() => sounds.current?.snore(), 3400);
-    return () => clearInterval(id);
-  }, [soundOn, napping]);
-
-  const onCatch = useCallback((toy: Toy) => send({ type: "toy", now: performance.now(), toy }), []);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(INSTALL);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
-    } catch {}
-  };
-
-  return (
-    <div className="bp-stage">
-      <div className="bp-corner">
-        <div className="bp-dots" role="group" aria-label="Pup mood">
-          {MOODS.map((m) => (
-            <button key={m} type="button" className="bp-dot" aria-label={`${m} mood`} title={m} aria-pressed={brain.mood === m} onClick={() => send({ type: "mood", now: performance.now(), mood: m })}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d={WOBBLE_DOT} fill={DOT_FILL[m]} stroke={m === "idle" || m === "working" ? "var(--paper)" : "none"} strokeWidth="2.2" strokeDasharray={m === "working" ? "3.5 3" : undefined} />
-              </svg>
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          className="bp-sound"
-          aria-label="Sound"
-          aria-pressed={soundOn}
-          onClick={() => {
-            sounds.current ??= createSounds();
-            setSoundOn((v) => !v);
-          }}
-        >
-          <Speaker on={soundOn} />
-        </button>
-      </div>
-
-      <div className="bp-hello">
-        <p className="bp-bubble">
-          <svg className="bp-bubble-line" viewBox="0 0 400 140" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M30,16 C120,6 282,9 372,19 C392,23 397,40 395,62 C393,86 384,99 360,103 C300,110 250,110 214,108 L196,134 L182,107 C120,106 52,104 22,94 C6,86 5,42 11,30 C15,21 22,17 30,16 Z" />
-          </svg>
-          hi. i live in your notch.
-        </p>
-        <p className="bp-what">Peek. A notch pet for Claude Code.</p>
-      </div>
-
-      <div className="bp-home">
-        <p className="bp-take">
-          take me home
-          <svg className="bp-arrow" viewBox="0 0 90 70" aria-hidden="true">
-            <path d="M6,8 C30,2 62,14 72,50 M58,42 C64,46 70,51 73,56 C77,49 80,42 84,36" />
-          </svg>
-        </p>
-        <button type="button" className="bp-install" onClick={copy} aria-label="Copy the install command">
-          <code>{INSTALL}</code>
-        </button>
-        <span className="bp-copied" data-on={copied ? "1" : "0"} aria-live="polite">
-          {copied ? "copied" : ""}
-        </span>
-      </div>
-
-      <div className="bp-toys">
-        <p className="bp-throw">
-          throw me one
-          <svg className="bp-squiggle" viewBox="0 0 92 24" aria-hidden="true">
-            <path d="M4,12 C14,2 22,22 32,12 C42,2 50,22 60,12 C70,2 78,22 88,12" />
-          </svg>
-        </p>
-        <div className="bp-toy-row">
-          {(["bone", "ball", "scroll"] as const).map((t) => (
-            <ToyDoodle key={t} kind={t} onCatch={onCatch} rig={rig} reduced={brain.reduced} />
-          ))}
-        </div>
-      </div>
-
-      <div className="bp-pupwrap">
-        <BigPup brain={brain} send={send} apiRef={rig} />
-      </div>
-    </div>
-  );
-}

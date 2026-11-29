@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { asset } from "@/lib/base";
-import { initial, pending, reduce, urgentState, type Action, type PupState, type Session } from "@/lib/sandbox";
+import { pending, urgentState, type Action, type PupState, type Session } from "@/lib/sandbox";
+import { usePeek } from "./PeekProvider";
 import Pup, { ringColor } from "./Pup";
 
 const WORD: Record<PupState, string> = { idle: "idle", working: "working", needs: "needs you", done: "done", failed: "failed" };
@@ -72,14 +73,27 @@ function Request({ s, send }: { s: Session; send: (a: Action) => void }) {
   );
 }
 
-export default function Sandbox() {
-  const [m, dispatch] = useReducer(reduce, initial);
+export default function Notch() {
+  const { m, send, spot } = usePeek();
+  const dispatch = send;
   const pupRef = useRef<HTMLSpanElement>(null);
   const pointer = useRef<string>("mouse");
   const audio = useRef<Record<string, HTMLAudioElement>>({});
 
-  const send = useCallback((a: Action) => dispatch(a), []);
   const urgent = urgentState(m.sessions);
+
+  // The scripted loop plays in the bar only; its card opens once the reader takes over,
+  // so it never covers the hello bubble.
+  const [hover, setHover] = useState(false);
+  // Scrolling past the demo tucks the card away; a tap or hover on the notch brings it back.
+  const [pinned, setPinned] = useState(false);
+  const [lastSpot, setLastSpot] = useState(spot);
+  if (spot !== lastSpot) {
+    setLastSpot(spot);
+    setPinned(false);
+  }
+  const near = spot === "hero" || spot === "demo";
+  const showCard = m.open && (m.paused || hover) && (near || hover || pinned);
 
   // Scripted loop. Reduced motion shows a still frame instead of looping.
   useEffect(() => {
@@ -91,7 +105,7 @@ export default function Sandbox() {
     }
     const t = setTimeout(() => dispatch({ type: "script" }), m.scriptStep === 0 ? 900 : 2300);
     return () => clearTimeout(t);
-  }, [m.paused, m.scriptStep]);
+  }, [m.paused, m.scriptStep, dispatch]);
 
   // Sounds for needs / done / fail, only when the reader switched them on.
   useEffect(() => {
@@ -115,7 +129,7 @@ export default function Sandbox() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [dispatch]);
 
   // The open eye follows the cursor. Full deflection from 200px away.
   useEffect(() => {
@@ -140,20 +154,33 @@ export default function Sandbox() {
   return (
     <>
       <div
-        className={`notch ${m.open ? "open" : ""}`}
+        className={`notch ${showCard ? "open" : ""}`}
         data-state={urgent}
-        onPointerEnter={(e) => e.pointerType === "mouse" && dispatch({ type: "open" })}
-        onPointerLeave={(e) => e.pointerType === "mouse" && dispatch({ type: "close" })}
+        onPointerEnter={(e) => {
+          if (e.pointerType !== "mouse") return;
+          setHover(true);
+          dispatch({ type: "open" });
+        }}
+        onPointerLeave={(e) => {
+          if (e.pointerType !== "mouse") return;
+          setHover(false);
+          dispatch({ type: "close" });
+        }}
       >
         <button
           className="notch-bar"
-          aria-expanded={m.open}
+          aria-expanded={showCard}
           aria-controls="notch-card"
-          aria-label={`Peek: ${m.sessions.length} sessions, pup is ${WORD[urgent]}. ${m.open ? "Close" : "Open"} the card`}
+          aria-label={`Peek: ${m.sessions.length} sessions, pup is ${WORD[urgent]}. ${showCard ? "Close" : "Open"} the card`}
           onPointerDown={(e) => (pointer.current = e.pointerType)}
           onClick={(e) => {
             // A mouse already opened it on hover, so a click keeps it open. Keyboard and touch toggle.
+            setPinned(true);
             if (pointer.current === "mouse" && e.detail > 0) dispatch({ type: "open" });
+            else if (!showCard && m.open) {
+              dispatch({ type: "toggleCard" }); // hands the script over
+              dispatch({ type: "open" });
+            }
             else dispatch({ type: "toggleCard" });
             pointer.current = "key";
           }}
@@ -169,9 +196,9 @@ export default function Sandbox() {
           </span>
         </button>
 
-        {m.open && (
+        {showCard && (
           <div id="notch-card" className="card" role="region" aria-label="Peek sessions">
-            {shown.length === 0 && <p className="empty">No sessions. I&apos;m napping. Start one from the buttons below.</p>}
+            {shown.length === 0 && <p className="empty">no sessions. throw the pup a toy.</p>}
             {shown.map((s) => (
               <div key={s.id} className={`row ${m.focusId === s.id ? "focused" : ""}`}>
                 <button className="row-main" onClick={() => send({ type: "jump", id: s.id })} aria-label={`Jump to the terminal for ${s.title}`}>
@@ -192,33 +219,10 @@ export default function Sandbox() {
         )}
       </div>
 
-      <div className="controls" role="group" aria-label="Notch sandbox controls">
-        <p className="say" role="status" aria-live="polite">
-          <span className="say-who">Pup:</span> {m.say}
-          {alerts > 0 && <span className="sr-only"> {alerts} waiting.</span>}
-        </p>
-        <div className="ctl-row">
-          <button className="btn" onClick={() => send({ type: "start" })}>Start a session</button>
-          <button className="btn" onClick={() => send({ type: "permission" })}>Ask permission</button>
-          <button className="btn" onClick={() => send({ type: "question" })}>Ask a question</button>
-          <button className="btn" onClick={() => send({ type: "plan" })}>Show a plan</button>
-          <button className="btn" onClick={() => send({ type: "finish" })}>Finish one</button>
-          <button className="btn" onClick={() => send({ type: "fail" })}>Fail one</button>
-          <button className="btn ghost" onClick={() => send({ type: "reset" })}>Reset</button>
-          <button className="btn ghost" onClick={() => send({ type: "replay" })}>Replay show</button>
-          <button className="btn ghost" aria-pressed={m.soundOn} onClick={() => send({ type: "toggleSound" })}>
-            Sound: {m.soundOn ? "on" : "off"}
-          </button>
-        </div>
-        <p className="legend" aria-label="Hotkeys">
-          <span className="legend-lead">Hotkeys, while this page has focus:</span>
-          <span><kbd>Ctrl</kbd> <kbd>Opt</kbd> <kbd>J</kbd> jump</span>
-          <span><kbd>A</kbd> allow</span>
-          <span><kbd>D</kbd> deny</span>
-          <span><kbd>P</kbd> card</span>
-          <span><kbd>M</kbd> mute</span>
-        </p>
-      </div>
+      <p className="sr-only" role="status" aria-live="polite">
+        {m.say}
+        {alerts > 0 && ` ${alerts} waiting.`}
+      </p>
     </>
   );
 }

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { Bricolage_Grotesque, JetBrains_Mono } from "next/font/google";
+import { Atkinson_Hyperlegible_Next, Gochi_Hand } from "next/font/google";
 import { asset, GA_ID, SITE } from "@/lib/base";
 import "./globals.css";
 
-const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display", display: "swap" });
-const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
+const hand = Gochi_Hand({ weight: "400", subsets: ["latin"], variable: "--font-hand", display: "swap" });
+const plain = Atkinson_Hyperlegible_Next({ subsets: ["latin"], variable: "--font-plain", display: "swap" });
 
 const TITLE = "Peek: meet the pup that lives in your Mac's notch";
 const DESC =
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${display.variable} ${mono.variable}`}>
+    <html lang="en" className={`${hand.variable} ${plain.variable}`}>
       <body>
         {children}
         <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="lazyOnload" />

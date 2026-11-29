@@ -12,45 +12,65 @@ async function copy(text: string) {
   }
 }
 
-export function Install({ id }: { id?: string }) {
-  const [msg, setMsg] = useState("");
-  const [sent, setSent] = useState("");
-  const body = `Peek, the notch pup for Claude Code: ${SITE}\n\nInstall on my Mac:\n${INSTALL}\n`;
-  const mailto = `mailto:?subject=${encodeURIComponent("Peek for my Mac")}&body=${encodeURIComponent(body)}`;
-
+export function Arrow({ className }: { className?: string }) {
   return (
-    <div className="install" id={id}>
-      <div className="install-line">
-        <code>{INSTALL}</code>
-        <button
-          className="btn solid desk-only"
-          onClick={async () => {
-            track("install_copy");
-            setMsg((await copy(INSTALL)) ? "Copied. Paste it in Terminal." : "Copy failed. Select the line and copy it.");
-          }}
-        >
-          Copy
-        </button>
-      </div>
-      <div className="touch-only send">
-        <button
-          className="btn solid"
-          onClick={async () => {
-            track("send_to_mac");
-            setSent((await copy(SITE)) ? "Link copied." : "Copy failed.");
-          }}
-        >
-          Send to my Mac: copy link
-        </button>
-        <a className="btn" href={mailto} onClick={() => track("send_to_mac")}>Email it to myself</a>
-      </div>
-      <p className="note" role="status">{msg || sent}</p>
-      <p className="status">v0.1.0 · early · macOS 14+ · MIT</p>
-      <a className="gh" href={REPO} onClick={() => track("github_click")}>github.com/SirCharan/peek</a>
-    </div>
+    <svg className={className} viewBox="0 0 90 70" aria-hidden="true">
+      <path d="M6,8 C30,2 62,14 72,50 M58,42 C64,46 70,51 73,56 C77,49 80,42 84,36" />
+    </svg>
   );
 }
 
-export function GithubLink({ children }: { children: React.ReactNode }) {
-  return <a href={REPO} onClick={() => track("github_click")}>{children}</a>;
+export function Install() {
+  const [note, setNote] = useState("");
+  const body = `Peek, the notch pup for Claude Code: ${SITE}\n\nInstall on my Mac:\n${INSTALL}\n`;
+  const mailto = `mailto:?subject=${encodeURIComponent("Peek for my Mac")}&body=${encodeURIComponent(body)}`;
+  const flash = (t: string) => {
+    setNote(t);
+    setTimeout(() => setNote(""), 1800);
+  };
+
+  return (
+    <div className="home">
+      <p className="hand take desk-only">
+        take me home
+        <Arrow className="take-arrow" />
+      </p>
+      <button
+        type="button"
+        className="install desk-only"
+        aria-label="Copy the install command"
+        onClick={async () => {
+          track("install_copy");
+          flash((await copy(INSTALL)) ? "copied" : "select and copy");
+        }}
+      >
+        <code>{INSTALL}</code>
+      </button>
+      <div className="touch-only send">
+        <p className="hand take">send to my mac</p>
+        <button
+          type="button"
+          className="hand-link"
+          onClick={async () => {
+            track("send_to_mac");
+            flash((await copy(SITE)) ? "link copied" : "copy failed");
+          }}
+        >
+          copy link
+        </button>
+        <a className="hand-link" href={mailto} onClick={() => track("send_to_mac")}>
+          email it
+        </a>
+      </div>
+      <p className="hand note" role="status">
+        {note}
+      </p>
+      <p className="fine">
+        <a href={`${REPO}#install`} onClick={() => track("github_click")}>
+          needs xcode tools. shows you every change first. undo any time.
+        </a>
+      </p>
+      <p className="fine ver">v0.1.0 · early</p>
+    </div>
+  );
 }
