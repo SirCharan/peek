@@ -1,0 +1,103 @@
+/* /pup only. Colours come from tokens.css. */
+.bp-root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  min-height: 100svh;
+  font-family: var(--font-plain), sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+}
+.bp-stage { position: relative; height: 100svh; overflow: hidden; }
+.bp-root p { margin: 0; }
+.bp-root button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+/* The pup, peeking over the bottom edge */
+.bp-pupwrap { position: absolute; left: 50%; bottom: 0; width: min(96vw, calc(58svh * 1.6)); transform: translateX(-50%); }
+.bp-pup { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.bp-x { opacity: 0; transition: opacity 140ms ease; }
+.bp-x[data-on="1"] { opacity: 1; }
+.bp-ledge { transition: fill 260ms ease; }
+.bp-nosehit { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+.bp-nosehit:focus-visible { stroke: var(--focus); stroke-width: 4; stroke-dasharray: 6 6; }
+.bp-z { opacity: 0; transition: opacity 400ms ease; }
+.bp-z[data-on="1"] { opacity: 1; }
+.bp-z text { font-family: var(--font-hand), cursive; font-size: 40px; fill: var(--paper); transform-box: fill-box; transform-origin: center; }
+.bp-z[data-on="1"] text { animation: bp-float 2.7s ease-out infinite; }
+.bp-z[data-on="1"] text:nth-child(2) { animation-delay: 0.9s; }
+.bp-z[data-on="1"] text:nth-child(3) { animation-delay: 1.8s; }
+@keyframes bp-float {
+  0% { transform: translate(0, 12px) scale(0.8); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translate(10px, -16px) scale(1.05); opacity: 0; }
+}
+
+/* Hello */
+.bp-hello { position: absolute; top: 8svh; left: 50%; transform: translateX(-50%); width: max-content; max-width: 92vw; text-align: center; }
+.bp-bubble { position: relative; display: inline-block; font-family: var(--font-hand), cursive; font-size: clamp(1.7rem, 3.6vw, 3.2rem); line-height: 1.1; padding: 0.5em 1.05em 0.95em; }
+.bp-bubble-line { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.bp-bubble-line path { fill: none; stroke: var(--paper); stroke-width: 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.bp-what { margin-top: 0.9rem !important; font-size: 1.0625rem; line-height: 1.4; }
+
+/* Take me home */
+.bp-home { position: absolute; right: 5vw; top: 30svh; width: min(24rem, 28vw); }
+.bp-take { position: relative; display: inline-block; font-family: var(--font-hand), cursive; font-size: 1.9rem; line-height: 1; transform: rotate(-4deg); margin-bottom: 0.9rem !important; }
+.bp-arrow { position: absolute; left: 100%; top: 0.35em; width: 3.4rem; overflow: visible; }
+.bp-arrow path, .bp-squiggle path { fill: none; stroke: var(--paper); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.bp-install { display: block; text-align: left; cursor: copy; }
+.bp-install code { font-family: var(--font-plain), sans-serif; font-size: 0.95rem; line-height: 1.55; overflow-wrap: anywhere; }
+.bp-copied { display: inline-block; min-height: 1.6em; margin-top: 0.3rem; font-family: var(--font-hand), cursive; font-size: 1.25rem; color: var(--green); }
+
+/* Toys */
+.bp-toys { position: absolute; left: 5vw; top: 30svh; }
+.bp-throw { position: relative; display: inline-block; font-family: var(--font-hand), cursive; font-size: 1.6rem; line-height: 1; transform: rotate(3deg); }
+.bp-squiggle { display: block; width: 5rem; margin: 0.15rem 0 0.6rem 0.6rem; overflow: visible; }
+.bp-toy-row { display: flex; align-items: flex-end; gap: 1.25rem; }
+.bp-toy { position: relative; z-index: 3; cursor: grab; touch-action: none; padding: 0.4rem !important; }
+.bp-toy:active { cursor: grabbing; }
+.bp-toy-in { display: block; }
+.bp-toy svg { display: block; width: 100%; height: auto; overflow: visible; }
+.bp-toy-bone { width: 6.2rem; }
+.bp-toy-ball { width: 4.2rem; }
+.bp-toy-scroll { width: 5.6rem; }
+
+/* Corner controls */
+.bp-corner { position: absolute; top: 1rem; left: 1rem; right: 1rem; display: flex; justify-content: space-between; align-items: center; z-index: 4; }
+.bp-dots { display: flex; gap: 0.1rem; }
+.bp-dot { width: 40px; height: 40px; padding: 10px !important; }
+.bp-dot svg { display: block; width: 100%; height: 100%; transition: transform 180ms var(--ease-out); }
+.bp-dot[aria-pressed="true"] svg { transform: scale(1.4); }
+.bp-sound { width: 48px; height: 40px; padding: 4px !important; opacity: 0.65; transition: opacity 160ms ease; }
+.bp-sound[aria-pressed="true"] { opacity: 1; }
+.bp-sound svg { display: block; width: 100%; height: 100%; }
+@media (hover: hover) and (pointer: fine) {
+  .bp-dot:hover svg { transform: scale(1.2); }
+  .bp-dot[aria-pressed="true"]:hover svg { transform: scale(1.4); }
+  .bp-sound:hover { opacity: 1; }
+}
+
+/* Phones and narrow windows: stack above the pup */
+@media (max-width: 860px) {
+  .bp-stage { display: flex; flex-direction: column; align-items: center; padding: 4rem 1rem 0; }
+  .bp-hello, .bp-home, .bp-toys { position: static; transform: none; }
+  .bp-hello { width: auto; }
+  .bp-home { width: min(100%, 22rem); margin-top: 1.4rem; text-align: center; }
+  .bp-take { font-size: 1.6rem; margin-bottom: 0.5rem !important; }
+  .bp-arrow { width: 2.6rem; }
+  .bp-install { text-align: center; }
+  .bp-install code { font-size: 0.875rem; }
+  .bp-toys { margin-top: 0.2rem; text-align: center; }
+  .bp-throw { font-size: 1.35rem; }
+  .bp-squiggle { margin: 0.1rem auto 0.4rem; width: 4rem; }
+  .bp-toy-row { justify-content: center; gap: 1rem; }
+  .bp-toy-bone { width: 4.8rem; }
+  .bp-toy-ball { width: 3.3rem; }
+  .bp-toy-scroll { width: 4.4rem; }
+}
+@media (max-height: 700px) and (max-width: 860px) {
+  .bp-throw, .bp-squiggle { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-x { transition-duration: 260ms; }
+  .bp-z[data-on="1"] text { animation: none; }
+  .bp-dot svg { transition: none; }
+}
