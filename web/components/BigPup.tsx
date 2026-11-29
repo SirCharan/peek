@@ -394,7 +394,7 @@ export default function BigPup({ brain, send, apiRef }: { brain: Brain; send: (e
         </g>
         <g data-part="head">
           <path d={DOME} strokeWidth="26" {...edge} />
-          <path d={DOME} fill="var(--paper)" strokeWidth="14" {...line} />
+          <path className="bp-hit" d={DOME} fill="var(--paper)" strokeWidth="14" {...line} />
           <g data-part="earL">
             <path d={EAR} fill="var(--ink)" stroke="var(--paper)" strokeWidth="9" strokeLinejoin="round" />
           </g>

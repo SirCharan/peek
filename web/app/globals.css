@@ -122,6 +122,7 @@ main { padding-bottom: 2rem; }
 .take-arrow path, .squiggle path { fill: none; stroke: var(--paper); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .install { display: block; text-align: left; cursor: copy; }
 .install code { font-size: 0.95rem; line-height: 1.55; overflow-wrap: anywhere; }
+.copy { margin-top: 0.4rem; font-size: 1.5rem; text-decoration: underline wavy var(--muted); text-underline-offset: 6px; min-height: 44px; }
 .note { min-height: 1.5em; margin-top: 0.3rem; font-size: 1.3rem; color: var(--green); }
 .fine { font-size: 0.85rem; color: var(--muted); }
 .fine a { color: var(--muted); }
@@ -209,6 +210,10 @@ main { padding-bottom: 2rem; }
   .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6rem 1rem; }
   .strip p { font-size: 1.15rem; }
   .foot { min-height: 0; padding-bottom: 9rem; }
+  /* The docked pup only takes touches on its own head and nose, and anything tappable sits above it. */
+  .bp-pup * { pointer-events: none; }
+  .bp-pup .bp-hit, .bp-pup .bp-nosehit { pointer-events: visiblePainted; }
+  .mood, .hand-link, .foot a, .fine a { position: relative; z-index: 21; }
 }
 @media (max-width: 640px) {
   .sound { top: auto; right: auto; bottom: 8px; left: 8px; z-index: 25; }

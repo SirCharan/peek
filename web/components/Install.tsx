@@ -46,6 +46,16 @@ export function Install() {
       >
         <code>{INSTALL}</code>
       </button>
+      <button
+        type="button"
+        className="hand copy desk-only"
+        onClick={async () => {
+          track("install_copy");
+          flash((await copy(INSTALL)) ? "copied" : "select and copy");
+        }}
+      >
+        copy it
+      </button>
       <div className="touch-only send">
         <p className="hand take">send to my mac</p>
         <button
