@@ -9,6 +9,8 @@
 
 # Peek
 
+[![version](https://img.shields.io/badge/version-v0.1.0-blue)](https://github.com/SirCharan/peek/tags) · Landing page: [charandeepkapoor.com/peek](https://charandeepkapoor.com/peek)
+
 A macOS notch overlay that shows your Claude Code sessions and lets you answer them without switching windows.
 
 Peek never delays or replaces the terminal's own prompts: Claude Code asks in the terminal exactly as it does without Peek, and Peek shows the same prompt next to it.
