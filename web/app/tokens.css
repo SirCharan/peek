@@ -1,0 +1,19 @@
+/* The only file that holds colour values. Palette from design/README.md. */
+:root {
+  --ink: #0b0b0c;
+  --paper: #ecebe6;
+  --amber: #f5a524;
+  --green: #3ccb7f;
+  --red: #f0524f;
+  --blush: #edbfb6;
+  --notch: #000;
+
+  --bg: var(--ink);
+  --fg: var(--paper);
+  --muted: color-mix(in srgb, var(--paper) 62%, var(--ink));
+  --line: color-mix(in srgb, var(--paper) 14%, transparent);
+  --surface: color-mix(in srgb, var(--paper) 6%, var(--ink));
+  --surface-2: color-mix(in srgb, var(--paper) 11%, var(--ink));
+  --ring-idle: color-mix(in srgb, var(--paper) 25%, transparent);
+  --focus: var(--blush);
+}
